@@ -45,7 +45,8 @@ const FALLBACK = '"Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-ser
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('canvas');
-const ctx = canvas.getContext('2d');
+// 항상 같은 방식(CPU)으로 그려 미리보기와 내보낸 PNG의 픽셀이 일치하게 한다.
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
 const titleEl = $('title');
 
 // 제목과 사진 파일은 두 형식이 함께 쓰고, 사진 농도·크롭은 형식별로 따로 기억한다.
@@ -212,6 +213,14 @@ function render() {
   updateUi(text, l);
 }
 
+/* ---------- 모션 (화면에만 적용되며 PNG에는 영향 없음) ---------- */
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function fadeIn(element) {
+  if (reducedMotion.matches || !element.animate) return;
+  element.animate([{ opacity: 0.6 }, { opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.32, .72, 0, 1)' });
+}
+
 /* ---------- 파일명·안내 ---------- */
 function fileName(text) {
   let base = text
@@ -256,9 +265,21 @@ function syncCrop() {
   $('zoom').value = c.zoom;
   $('posX').value = c.fx;
   $('posY').value = c.fy;
+  $('zoomOut').textContent = `${c.zoom.toFixed(2)}×`;
+  $('posXOut').textContent = `${Math.round(c.fx * 100)}%`;
+  $('posYOut').textContent = `${Math.round(c.fy * 100)}%`;
+  paintRanges();
   $('crop').disabled = !activePhoto();
   $('removePhoto').disabled = !state.photo;
   canvas.classList.toggle('draggable', Boolean(activePhoto()));
+}
+
+// 슬라이더에서 손잡이 왼쪽을 채우기 위한 위치값
+function paintRanges() {
+  for (const input of document.querySelectorAll('input[type="range"]')) {
+    const { min, max, value } = input;
+    input.style.setProperty('--p', (value - min) / (max - min));
+  }
 }
 
 function syncStyle() {
@@ -266,6 +287,7 @@ function syncStyle() {
   $('fontScaleOut').textContent = `${Math.round(chosenSize())}px`;
   $('tracking').value = style().tracking * 100;
   $('trackingOut').textContent = `${+(style().tracking * 100).toFixed(1)}%`;
+  paintRanges();
 }
 
 $('fontScale').addEventListener('input', (e) => { style().scale = Number(e.target.value); syncStyle(); render(); });
@@ -289,7 +311,7 @@ function selectFormat(key) {
 }
 
 for (const radio of document.querySelectorAll('input[name="format"]')) {
-  radio.addEventListener('change', () => selectFormat(radio.value));
+  radio.addEventListener('change', () => { selectFormat(radio.value); fadeIn(canvas); });
 }
 
 function loadImage(src) {
@@ -316,6 +338,7 @@ $('photo').addEventListener('change', async (e) => {
     note.textContent = `${file.name} (${img.naturalWidth}×${img.naturalHeight})`;
     note.classList.remove('warn');
     resetCrop(Object.keys(FORMATS));
+    fadeIn(canvas);
   } catch {
     note.textContent = '이 브라우저에서 열 수 없는 이미지입니다. JPG, PNG, WebP를 사용해 주세요.';
     note.classList.add('warn');

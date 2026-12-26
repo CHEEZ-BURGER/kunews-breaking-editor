@@ -28,7 +28,9 @@ assets/
   insta-overlay.png
   web-base.png
   web-overlay.png
-  fonts/GoshinGothic-Bold.ttf
+  logo.png              헤더 로고
+  fonts/GoshinGothic-Regular.ttf  화면 글꼴
+  fonts/GoshinGothic-Bold.ttf     이미지 제목 글꼴
   fonts/NOTICE.txt
 .nojekyll               GitHub Pages용
 ```
